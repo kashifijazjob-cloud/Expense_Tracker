@@ -86,7 +86,7 @@ function setG(v){keep();F.t=v==='loan'?'lent':v;F.c='';F.pn='';render()}
 const SRC=['Salary','Business','Gift','Refund','Other'];
 function vAdd(){const t=F.t,g=t==='exp'?'exp':t==='inc'?'inc':'loan',op=(v,l,on)=>`<option value="${esc(v)}"${on?' selected':''}>${esc(l)}</option>`,ls=(a,c)=>c&&!a.includes(c)?[...a,c]:a;let x='';
  if(g==='exp'){const c=F.c||S.categories[0];x=`<div class="lab">Category</div><select id="c" onchange="keep();render()">${ls(S.categories,F.c).map(k=>op(k,k,k===c)).join('')}</select>`}
- else if(g==='inc'){const c=F.c||SRC[0];x=`<div class="lab">Source</div><select id="c" onchange="keep();render()">${ls(SRC,F.c).map(k=>op(k,k,k===c)).join('')}</select>`}
+ else if(g==='inc'){const SR=S.sources||SRC,c=F.c||SR[0];x=`<div class="lab">Source</div><select id="c" onchange="keep();render()">${ls(SR,F.c).map(k=>op(k,k,k===c)).join('')}</select>`}
  else{const ps=people(),c=F.c||ps[0]||'__new';
   x=`<div class="lab">Loan type</div><select id="lt" onchange="keep();F.t=this.value;render()">${['lent','borrowed','rin','rout','take','give'].map(k=>op(k,T[k],k===t)).join('')}</select>
   <div class="lab">Person</div><select id="c" onchange="keep();render()">${ps.map(p=>op(p,p,p===c)).join('')}${op('__new','+ New person...',c==='__new')}</select>${c==='__new'?`<input id="pn" placeholder="Person name" value="${esc(F.pn)}">`:''}`}
@@ -125,12 +125,25 @@ function vRep(){const td=today();if(!Q.f){Q.f=td.slice(0,8)+'01';Q.t=td;Q.p='mon
 function vList(){const L=all().filter(x=>H==='all'||(H==='exp'&&x.ty==='exp')||(H==='inc'&&x.ty==='inc')||(H==='loan'&&x.k==='loans')),td=today();let g='';
  const rows=L.map(x=>{let h='';if(x.d!==g){g=x.d;h=`<div class="lab" style="padding:14px 0 2px">${x.d===td?'Today':x.d===addD(td,-1)?'Yesterday':x.d}</div>`}return h+ent(x,1)}).join('');
  return`<div class="chips" style="margin-top:0">${[['all','All'],['exp','Expenses'],['inc','Income'],['loan','Loans']].map(([k,l])=>`<button class="chip${H===k?' on':''}" onclick="H='${k}';render()">${l}</button>`).join('')}</div><div class="card">${rows||'<p class="m">No entries.</p>'}</div>`}
-function vMore(){return`<div class="card"><h2>Token</h2><p class="m" style="${badTok?'color:var(--red);font-weight:700':''}">${badTok?'The saved token is invalid or expired. Paste a new one below.':tk?'Token is set on this device. You can add and edit entries.':'No token. You can view but not save.'}</p><button class="btn s" onclick="setTok()">${tk?'Change or remove token':'Add token'}</button></div>
+function vMore(){S.people=people();S.sources=S.sources||[...SRC];return`<div class="card"><h2>Token</h2><p class="m" style="${badTok?'color:var(--red);font-weight:700':''}">${badTok?'The saved token is invalid or expired. Paste a new one below.':tk?'Token is set on this device. You can add and edit entries.':'No token. You can view but not save.'}</p><button class="btn s" onclick="setTok()">${tk?'Change or remove token':'Add token'}</button></div>
  <div class="card"><h2>Opening cash</h2><p class="m">The cash you had before you started using the app.</p><input id="o" type="number" inputmode="decimal" value="${S.opening}"><button class="btn s" onclick="setOpen()">Update opening cash</button></div>
- <div class="card"><h2>Categories</h2><div class="chips">${S.categories.map(c=>`<span class="chip">${esc(c)}</span>`).join('')}</div><button class="btn s" onclick="addCat()">Add category</button></div>
+ ${['cat','src','ppl'].map(lcard).join('')}
  <div class="card"><h2>Backup</h2><p class="m">Download all entries as an Excel file. Do this once a month.</p><button class="btn" onclick="xl()">Download Excel backup</button></div>`}
 async function setOpen(){S.opening=+$('#o').value||0;await save('Opening cash');render()}
-async function addCat(){const n=(prompt('New category name')||'').trim();if(!n||S.categories.includes(n))return;S.categories.push(n);await save('Add category');render()}
+const LK={cat:{t:'Expense categories',k:'categories',u:n=>S.expenses.filter(x=>x.c===n),s:(x,v)=>x.c=v,w:'category'},
+ src:{t:'Income sources',k:'sources',u:n=>S.income.filter(x=>x.s===n),s:(x,v)=>x.s=v,w:'source'},
+ ppl:{t:'People (loans)',k:'people',u:n=>S.loans.filter(x=>x.p===n),s:(x,v)=>x.p=v,w:'person'}};
+function lcard(k){const L=LK[k],a=S[L.k]||[];return`<div class="card"><h2>${L.t}</h2>${a.map((n,i)=>`<div class="row"><div class="x"><b>${esc(n)}</b></div><button class="sm" onclick="mRen('${k}',${i})">${ic('ed')}</button><button class="sm" onclick="mDel('${k}',${i})">${ic('del')}</button></div>`).join('')||'<p class="m">None yet.</p>'}<button class="btn s" onclick="mAdd('${k}')">Add ${L.w}</button></div>`}
+const dup=(a,v,skip)=>a.some((x,i)=>i!==skip&&x.toLowerCase()===v.toLowerCase());
+async function mAdd(k){const L=LK[k],v=(prompt('New '+L.w+' name')||'').trim();if(!v)return;if(dup(S[L.k],v,-1))return toast('Already in the list');S[L.k].push(v);await save('Add '+L.w);render()}
+async function mRen(k,i){const L=LK[k],a=S[L.k],o=a[i],v=(prompt('Rename '+L.w,o)||'').trim();if(!v||v===o)return;if(dup(a,v,i))return toast('That name already exists');
+ a[i]=v;L.u(o).forEach(x=>L.s(x,v));await save('Rename '+L.w);render()}
+async function mDel(k,i){const L=LK[k],a=S[L.k],o=a[i],u=L.u(o);
+ if(k==='ppl'&&u.length)return toast(u.length+' loan entries use '+o+'. Delete or edit them first.');
+ if(a.length<=1)return toast('Keep at least one');
+ if(u.length){const d=o==='Other'?a.find(x=>x!==o):'Other';if(!confirm(u.length+' entries use "'+o+'". Move them to "'+d+'" and delete it?'))return;if(!a.includes(d))a.push(d);u.forEach(x=>L.s(x,d))}
+ else if(!confirm('Delete "'+o+'"?'))return;
+ S[L.k]=S[L.k].filter(x=>x!==o);await save('Delete '+L.w);render()}
 function xl(){if(!window.XLSX)return toast('Excel library did not load (check internet)');const w=XLSX.utils.book_new(),A=(n,a)=>XLSX.utils.book_append_sheet(w,XLSX.utils.json_to_sheet(a),n);
  A('Expenses',S.expenses.map(x=>({Date:x.d,Category:x.c,Note:x.n,Amount:x.a})));A('Income',S.income.map(x=>({Date:x.d,Source:x.s,Note:x.n,Amount:x.a})));
  A('Loans',S.loans.map(x=>({Date:x.d,Person:x.p,Type:T[x.t],Amount:x.a,Note:x.n})));const p=pocket();A('Pocket',[{OpeningCash:S.opening,CashNow:p.cash,ToTakeBack:p.take,ToGiveBack:p.give}]);XLSX.writeFile(w,'tracker-backup-'+today()+'.xlsx')}
