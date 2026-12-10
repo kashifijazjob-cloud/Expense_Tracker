@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>My Tracker</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#1f5f4a"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
 :root{--ink:#1d2b24;--paper:#f4efe4;--card:#fffdf7;--acc:#1f5f4a;--red:#b3402a;--line:#d9d1bd;color-scheme:light}
@@ -91,4 +92,5 @@ function xl(){if(!window.XLSX)return toast('Excel library did not load (check in
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{if(tab==='add'&&$('#a'))keep();tab=b.dataset.t;render()});
 async function boot(){try{await load();render()}catch(e){$('#v').textContent=e.message+'. Check the page is published and data.json exists.'}}
 boot();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
