@@ -16,15 +16,7 @@
   "Mohannad Arafat",
   "Arif Bhai"
  ],
- "expenses": [
-  {
-   "id": "e1",
-   "d": "2026-12-10",
-   "c": "Food",
-   "n": "Roti and bread",
-   "a": 2
-  }
- ],
+ "expenses": [],
  "income": [],
  "loans": [
   {
