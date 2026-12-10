@@ -25,8 +25,8 @@ h2{font-size:15px;margin:0 0 6px;font-weight:800}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
 .chip{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px 14px;border-radius:999px;font:inherit;font-size:14px;font-weight:600}
 .chip.on{background:var(--acc);color:var(--on);border-color:var(--acc)}
-input{width:100%;font:inherit;font-size:16px;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:13px;margin:6px 0}
-.amt{font-size:36px;font-weight:800;text-align:center;padding:16px}
+input,select{width:100%;font:inherit;font-size:16px;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:13px;margin:6px 0}
+.amt{margin-top:2px;font-size:36px;font-weight:800;text-align:center;padding:16px}
 .btn{width:100%;border:0;border-radius:14px;padding:15px;font:inherit;font-weight:800;font-size:16px;background:var(--acc);color:var(--on);margin-top:8px}
 .btn.s{background:var(--acc2);color:var(--acc)}.btn:disabled{opacity:.55}
 .sm{border:0;background:none;color:var(--mut);padding:8px;margin:-8px 0}
@@ -81,30 +81,30 @@ function vHome(){const p=pocket(),td=today(),ex=S.expenses;
  <div class="grid g3"><div class="card"><div class="lab">Today</div><div class="v" style="font-size:16px">${num(sum(ex,td,td))}</div></div><div class="card"><div class="lab">Week</div><div class="v" style="font-size:16px">${num(sum(ex,wk(td),td))}</div></div><div class="card"><div class="lab">Month</div><div class="v" style="font-size:16px">${num(sum(ex,td.slice(0,8)+'01',td))}</div></div></div>
  ${pp.length?`<div class="card"><h2>Loans by person</h2>${pp.map(r=>`<div class="row"><div class="x"><b>${esc(r[0])}</b></div>${r[1]?`<b class="pos">owes you ${num(r[1])}</b>`:''}${r[2]?`<b class="neg">you owe ${num(r[2])}</b>`:''}</div>`).join('')}</div>`:''}
  <div class="card"><h2>Recent</h2>${all().slice(0,5).map(x=>ent(x)).join('')||'<p class="m">No entries yet.</p>'}</div>`}
-function keep(){F.a=$('#a')?.value;F.n=$('#n')?.value;F.d=$('#d')?.value;const c=$('#c');if(c)F.c=c.value}
-function setT(t){keep();F.t=t;F.c='';render()}
-function setC(i){keep();F.c=S.categories[i];render()}
-function setP(i){keep();F.c=people()[i];render()}
-function vAdd(){const t=F.t,e=t==='exp',i=t==='inc',ch=(k,l,on)=>`<button class="chip${on?' on':''}" onclick="${k}">${esc(l)}</button>`;
+function keep(){F.a=$('#a')?.value;F.n=$('#n')?.value;F.d=$('#d')?.value;const c=$('#c');if(c)F.c=c.value;const p=$('#pn');if(p)F.pn=p.value}
+function setG(v){keep();F.t=v==='loan'?'lent':v;F.c='';F.pn='';render()}
+const SRC=['Salary','Business','Gift','Refund','Other'];
+function vAdd(){const t=F.t,g=t==='exp'?'exp':t==='inc'?'inc':'loan',op=(v,l,on)=>`<option value="${esc(v)}"${on?' selected':''}>${esc(l)}</option>`,ls=(a,c)=>c&&!a.includes(c)?[...a,c]:a;let x='';
+ if(g==='exp'){const c=F.c||S.categories[0];x=`<div class="lab">Category</div><select id="c" onchange="keep();render()">${ls(S.categories,F.c).map(k=>op(k,k,k===c)).join('')}</select>`}
+ else if(g==='inc'){const c=F.c||SRC[0];x=`<div class="lab">Source</div><select id="c" onchange="keep();render()">${ls(SRC,F.c).map(k=>op(k,k,k===c)).join('')}</select>`}
+ else{const ps=people(),c=F.c||ps[0]||'__new';
+  x=`<div class="lab">Loan type</div><select id="lt" onchange="keep();F.t=this.value;render()">${['lent','borrowed','rin','rout','take','give'].map(k=>op(k,T[k],k===t)).join('')}</select>
+  <div class="lab">Person</div><select id="c" onchange="keep();render()">${ps.map(p=>op(p,p,p===c)).join('')}${op('__new','+ New person...',c==='__new')}</select>${c==='__new'?`<input id="pn" placeholder="Person name" value="${esc(F.pn)}">`:''}`}
  return`<div class="card"><h2>${F.id?'Edit entry':'New entry'}</h2>
- <div class="chips">${ch("setT('exp')",'Expense',e)}${ch("setT('inc')",'Income',i)}</div>
- <div class="lab">Loans</div><div class="chips">${['lent','borrowed','rin','rout','take','give'].map(k=>ch(`setT('${k}')`,T[k],t===k)).join('')}</div>
- <input id="a" class="amt" type="number" inputmode="decimal" placeholder="0.00" value="${esc(F.a)}">
- ${e?`<div class="lab">Category</div><div class="chips">${S.categories.map((c,j)=>ch(`setC(${j})`,c,(F.c||S.categories[0])===c)).join('')}</div><input id="c" type="hidden" value="${esc(F.c||S.categories[0])}">`
- :i?`<input id="c" placeholder="Source (e.g. Salary)" value="${esc(F.c)}">`
- :`<div class="lab">Person</div><div class="chips">${people().map((p,j)=>ch(`setP(${j})`,p,F.c===p)).join('')}</div><input id="c" placeholder="Or type a new name" value="${esc(F.c)}">`}
- <input id="n" placeholder="Note (optional)" value="${esc(F.n)}"><div class="lab">Date</div><input id="d" type="date" value="${F.d||today()}">
+ <div class="lab">Amount</div><input id="a" class="amt" type="number" inputmode="decimal" placeholder="0.00" value="${esc(F.a)}">
+ <div class="lab">Type</div><select id="g" onchange="setG(this.value)">${op('exp','Expense',g==='exp')}${op('inc','Income',g==='inc')}${op('loan','Loans',g==='loan')}</select>
+ ${x}<div class="lab">Note</div><input id="n" placeholder="Optional" value="${esc(F.n)}"><div class="lab">Date</div><input id="d" type="date" value="${F.d||today()}">
  <button class="btn" id="sv" onclick="add()">${F.id?'Save changes':'Save entry'}</button>${F.id?'<button class="btn s" onclick="F={t:\'exp\'};render()">Cancel edit</button>':''}
  ${tk?'':'<p class="m">No token set: view only. Add it in More.</p>'}</div>`}
 async function add(){if(busy)return;keep();const a=+F.a;if(!(a>0))return toast('Enter an amount');const t=F.t,d=F.d||today(),n=(F.n||'').trim();
  const id=F.id||Date.now().toString(36);let x,k;
  if(t==='exp'){k='expenses';x={id,d,c:F.c||S.categories[0],n,a}}
  else if(t==='inc'){k='income';x={id,d,s:(F.c||'').trim()||'Income',n,a}}
- else{const p=(F.c||'').trim();if(!p)return toast('Choose or type a person');k='loans';x={id,d,p,t,a,n}}
+ else{const p=(F.c==='__new'?F.pn:F.c||'').trim();if(!p)return toast('Choose or type a person');k='loans';x={id,d,p,t,a,n}}
  if(F.id)for(const q of['expenses','income','loans'])S[q]=S[q].filter(y=>y.id!==F.id);
  S[k].push(x);busy=1;$('#sv').disabled=true;const ok=await save((F.id?'Edit ':'Add ')+T[t]+' '+a);busy=0;
  if(ok){F={t};tab='home'}render()}
-function edit(k,id){const x=S[k].find(y=>y.id===id);F={t:k==='expenses'?'exp':k==='income'?'inc':x.t,a:x.a,c:k==='expenses'?x.c:k==='income'?x.s:x.p,n:x.n,d:x.d,id};tab='add';render();scrollTo(0,0)}
+function edit(k,id){const x=S[k].find(y=>y.id===id);F={t:k==='expenses'?'exp':k==='income'?'inc':x.t,a:x.a,c:k==='expenses'?x.c:k==='income'?x.s:x.p,n:x.n,d:x.d,id,pn:''};tab='add';render();scrollTo(0,0)}
 async function del(k,id){if(!confirm('Delete this entry?'))return;S[k]=S[k].filter(x=>x.id!==id);await save('Delete entry');render()}
 function pre(v){const td=today(),m=td.slice(0,8)+'01',Y=+td.slice(0,4),M=+td.slice(5,7),P={today:[td,td],week:[wk(td),td],month:[m,td],last:[iso(new Date(Y,M-2,1)),addD(m,-1)],m3:[iso(new Date(Y,M-3,1)),td],year:[Y+'-01-01',td]};Q.f=P[v][0];Q.t=P[v][1];Q.p=v;render()}
 function vRep(){const td=today();if(!Q.f){Q.f=td.slice(0,8)+'01';Q.t=td;Q.p='month'}Q.y=Q.y||td.slice(0,4);
