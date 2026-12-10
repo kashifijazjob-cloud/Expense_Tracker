@@ -1,15 +1,70 @@
 {
  "opening": 617,
- "categories": ["Food","Travel","Shopping","Bills & Utilities","Health","Entertainment","Education","Other"],
- "people": ["Ahmed Selmi","Jalal Jamal","Mohannad Arafat","Arif Bhai"],
+ "categories": [
+  "Food",
+  "Travel",
+  "Shopping",
+  "Bills & Utilities",
+  "Health",
+  "Entertainment",
+  "Education",
+  "Other"
+ ],
+ "people": [
+  "Ahmed Selmi",
+  "Jalal Jamal",
+  "Mohannad Arafat",
+  "Arif Bhai"
+ ],
  "expenses": [
-  {"id":"e1","d":"2026-12-10","c":"Food","n":"Roti and bread","a":2}
+  {
+   "id": "e1",
+   "d": "2026-12-10",
+   "c": "Food",
+   "n": "Roti and bread",
+   "a": 2
+  },
+  {
+   "id": "mxhiwruk",
+   "d": "2026-12-10",
+   "c": "Food",
+   "n": "Bread",
+   "a": 0.5
+  }
  ],
  "income": [],
  "loans": [
-  {"id":"l1","d":"2026-12-10","p":"Ahmed Selmi","t":"lent","a":100,"n":"to alrajhi for food expenses"},
-  {"id":"l2","d":"2026-12-10","p":"Jalal Jamal","t":"lent","a":200,"n":"to alrajhi for food expenses"},
-  {"id":"l3","d":"2026-12-10","p":"Mohannad Arafat","t":"lent","a":70,"n":"for camera installation 20 taxi + 50 one camera"},
-  {"id":"l4","d":"2026-12-10","p":"Arif Bhai","t":"lent","a":110,"n":"loan he take 260 , 150 he returned and 110 baqi"}
+  {
+   "id": "l1",
+   "d": "2026-12-10",
+   "p": "Ahmed Selmi",
+   "t": "lent",
+   "a": 100,
+   "n": "to alrajhi for food expenses"
+  },
+  {
+   "id": "l2",
+   "d": "2026-12-10",
+   "p": "Jalal Jamal",
+   "t": "lent",
+   "a": 200,
+   "n": "to alrajhi for food expenses"
+  },
+  {
+   "id": "l3",
+   "d": "2026-12-10",
+   "p": "Mohannad Arafat",
+   "t": "lent",
+   "a": 70,
+   "n": "for camera installation 20 taxi + 50 one camera"
+  },
+  {
+   "id": "l4",
+   "d": "2026-12-10",
+   "p": "Arif Bhai",
+   "t": "lent",
+   "a": 110,
+   "n": "loan he take 260 , 150 he returned and 110 baqi"
+  }
  ]
 }
