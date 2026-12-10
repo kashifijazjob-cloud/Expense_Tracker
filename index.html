@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Tracker</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{--ink:#1d2b24;--paper:#f4efe4;--card:#fffdf7;--acc:#1f5f4a;--red:#b3402a;--line:#d9d1bd;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--ink:#ece6d6;--paper:#16201b;--card:#1f2c25;--acc:#6fcf9f;--red:#ff8f78;--line:#35463c;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.4 system-ui,sans-serif;padding:0 0 76px}
+h1{font:700 22px Georgia,serif;margin:0}header{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:2px solid var(--ink)}
+main{padding:14px;max-width:760px;margin:auto}.c{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px}
+.big{font:700 34px Georgia,serif}.row{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px dotted var(--line)}
+.row:last-child{border:0}.t{font-weight:700}.r{color:var(--red)}.g{color:var(--acc)}.m{color:var(--ink);opacity:.65;font-size:13px}
+input,select,button{font:inherit;color:inherit;width:100%;padding:10px;margin:4px 0;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+button{background:var(--acc);color:#fff;border:0;font-weight:700;cursor:pointer}button.s{background:none;color:var(--ink);border:1px solid var(--line);width:auto;padding:6px 10px;margin:2px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:2px solid var(--ink)}
+nav button{background:none;color:var(--ink);border-radius:0;margin:0;border:0;padding:16px 4px}nav button.on{background:var(--ink);color:var(--paper)}
+.sc{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:5px 8px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}td:first-child,th:first-child{text-align:left}
+.bar{height:8px;background:var(--acc);border-radius:4px}#toast{position:fixed;top:10px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:8px 14px;border-radius:20px;display:none;z-index:9}
+</style></head><body>
+<header><h1>My Tracker</h1><button class="s" onclick="setTok()">Token</button></header>
+<main id="v">Loading...</main><div id="toast"></div>
+<nav><button data-t="add">Add</button><button data-t="pocket">Pocket</button><button data-t="rep">Reports</button><button data-t="list">List</button></nav>
+<script>
+const U='kashifijazjob-cloud',RP='Expense_Tracker',API=`https://api.github.com/repos/${U}/${RP}/contents/data.json`;
+const T={exp:'Expense',inc:'Income',lent:'I lent',borrowed:'I borrowed',rin:'They repaid me',rout:'I repaid them',take:'Need to take (earlier)',give:'Need to give (earlier)'};
+let S,sha,tk=localStorage.getItem('tk')||'',tab='add',F={t:'exp'},Q={},$=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=x=>(+x||0).toLocaleString('en',{minimumFractionDigits:2,maximumFractionDigits:2});
+const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),today=()=>iso(new Date());
+const addD=(s,n)=>{const d=new Date(s+'T00:00');d.setDate(d.getDate()+n);return iso(d)};
+function toast(m){const e=$('#toast');e.textContent=m;e.style.display='block';setTimeout(()=>e.style.display='none',3500)}
+const hd=()=>({Accept:'application/vnd.github+json',...(tk?{Authorization:'Bearer '+tk}:{})});
+const enc=s=>{const b=new TextEncoder().encode(s);let o='';for(let i=0;i<b.length;i+=8000)o+=String.fromCharCode(...b.subarray(i,i+8000));return btoa(o)};
+async function load(){const r=await fetch(API+'?t='+Date.now(),{headers:hd(),cache:'no-store'});if(!r.ok)throw new Error('Load failed '+r.status);
+ const j=await r.json();sha=j.sha;S=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(j.content.replace(/\n/g,'')),c=>c.charCodeAt(0))))}
+async function save(msg){if(!tk){toast('Set your token first (top right)');await load();return false}
+ const r=await fetch(API,{method:'PUT',headers:{...hd(),'Content-Type':'application/json'},body:JSON.stringify({message:msg,content:enc(JSON.stringify(S,null,1)),sha})});
+ if(!r.ok){toast('Save failed ('+r.status+'). Entry not saved.');await load();return false}sha=(await r.json()).content.sha;toast('Saved');return true}
+function setTok(){const v=prompt('Paste your GitHub token (kept only in this browser). Leave empty to remove.',tk);if(v!==null){tk=v.trim();tk?localStorage.setItem('tk',tk):localStorage.removeItem('tk');boot()}}
+const sum=(a,f,t,k='a')=>a.filter(x=>x.d>=f&&x.d<=t).reduce((s,x)=>s+x.a,0);
+const LS=t=>S.loans.filter(x=>x.t===t).reduce((s,x)=>s+x.a,0);
+function pocket(){const inc=S.income.reduce((s,x)=>s+x.a,0),ex=S.expenses.reduce((s,x)=>s+x.a,0);
+ const cash=S.opening+inc+LS('borrowed')+LS('rin')-ex-LS('lent')-LS('rout');
+ return{cash,take:LS('lent')+LS('take')-LS('rin'),give:LS('borrowed')+LS('give')-LS('rout')}}
+const people=()=>[...new Set([...S.people,...S.loans.map(x=>x.p)])];
+function render(){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
+ $('#v').innerHTML=({add:vAdd,pocket:vPocket,rep:vRep,list:vList})[tab]()}
+function vAdd(){const t=F.t,e=t==='exp',i=t==='inc',l=!e&&!i;
+ return`<div class="c"><select id="t" onchange="keep();F.c='';F.t=this.value;render()">${Object.entries(T).map(([k,v])=>`<option value="${k}"${k===t?' selected':''}>${v}</option>`).join('')}</select>
+ <input id="a" type="number" inputmode="decimal" placeholder="Amount" value="${esc(F.a)}">
+ ${e?`<select id="c">${S.categories.map(c=>`<option${c===F.c?' selected':''}>${esc(c)}</option>`).join('')}</select>`:
+ i?`<input id="c" placeholder="Source (e.g. Salary)" value="${esc(F.c)}">`:
+ `<input id="c" list="pl" placeholder="Person" value="${esc(F.c)}"><datalist id="pl">${people().map(p=>`<option value="${esc(p)}">`).join('')}</datalist>`}
+ <input id="n" placeholder="Note (optional)" value="${esc(F.n)}"><input id="d" type="date" value="${F.d||today()}">
+ <button onclick="add()">Save entry</button>${tk?'':'<p class="m">No token set: you can view but not save.</p>'}</div>`}
+function keep(){F.a=$('#a')?.value;F.n=$('#n')?.value;F.d=$('#d')?.value;if(F.t==='exp'||$('#c')?.tagName!=='SELECT')F.c=$('#c')?.value}
+async function add(){keep();const a=+F.a;if(!(a>0))return toast('Enter an amount');const id=Date.now().toString(36),d=F.d||today(),n=(F.n||'').trim(),t=F.t;
+ if(t==='exp')S.expenses.push({id,d,c:F.c||S.categories[0],n,a});
+ else if(t==='inc')S.income.push({id,d,s:(F.c||'').trim()||'Income',n,a});
+ else{const p=(F.c||'').trim();if(!p)return toast('Enter a person');S.loans.push({id,d,p,t,a,n})}
+ if(await save(T[t]+' '+a)){F={t};}render()}
+function vPocket(){const p=pocket(),td=today(),ws=addD(td,-((new Date(td+'T00:00').getDay()+6)%7)),ms=td.slice(0,8)+'01',ex=S.expenses;
+ const rows=people().map(n=>{const g=t=>S.loans.filter(x=>x.p===n&&x.t===t).reduce((s,x)=>s+x.a,0);
+  return[n,g('lent')+g('take')-g('rin'),g('borrowed')+g('give')-g('rout')]}).filter(r=>r[1]||r[2]);
+ return`<div class="c"><div class="m">Cash in pocket now</div><div class="big ${p.cash<0?'r':''}">${num(p.cash)}</div></div>
+ <div class="c"><div class="row"><span>Still to take back</span><span class="t g">${num(p.take)}</span></div><div class="row"><span>Still to give back</span><span class="t r">${num(p.give)}</span></div></div>
+ <div class="c"><div class="row"><span>Spent today</span><span>${num(sum(ex,td,td))}</span></div><div class="row"><span>Spent this week</span><span>${num(sum(ex,ws,td))}</span></div><div class="row"><span>Spent this month</span><span>${num(sum(ex,ms,td))}</span></div></div>
+ <div class="c"><b>Per person</b>${rows.map(r=>`<div class="row"><span>${esc(r[0])}</span><span>${r[1]?`<span class="g">owes you ${num(r[1])}</span> `:''}${r[2]?`<span class="r">you owe ${num(r[2])}</span>`:''}</span></div>`).join('')||'<p class="m">No loans.</p>'}</div>
+ <div class="c"><label class="m">Opening cash</label><input id="o" type="number" value="${S.opening}"><button class="s" onclick="setOpen()">Update opening cash</button></div>`}
+async function setOpen(){S.opening=+$('#o').value||0;await save('Opening cash');render()}
+function preset(v){const td=today(),m=td.slice(0,8)+'01',P={today:[td,td],week:[addD(td,-((new Date(td+'T00:00').getDay()+6)%7)),td],month:[m,td],last:[iso(new Date(+td.slice(0,4),+td.slice(5,7)-2,1)),addD(m,-1)],m3:[iso(new Date(+td.slice(0,4),+td.slice(5,7)-3,1)),td],year:[td.slice(0,4)+'-01-01',td]};
+ if(P[v]){Q.f=P[v][0];Q.t=P[v][1]}render()}
+function vRep(){const td=today();Q.f=Q.f||td.slice(0,8)+'01';Q.t=Q.t||td;Q.y=Q.y||td.slice(0,4);
+ const f=Q.f,t=Q.t,days=Math.max(0,(new Date(t)-new Date(f))/864e5+1),mo=days/30.4375,tot=sum(S.expenses,f,t),ic=sum(S.income,f,t);
+ const rows=S.categories.map(c=>[c,sum(S.expenses.filter(x=>x.c===c),f,t)]),mx=Math.max(1,...rows.map(r=>r[1]));
+ const y=Q.y,ms=[...Array(12)].map((_,i)=>[y+'-'+String(i+1).padStart(2,'0')+'-01',y+'-'+String(i+1).padStart(2,'0')+'-31']);
+ return`<div class="c"><div>${['today','week','month','last','m3','year'].map((k,i)=>`<button class="s" onclick="preset('${k}')">${['Today','Week','Month','Last month','3 months','Year'][i]}</button>`).join('')}</div>
+ <label class="m">From</label><input type="date" value="${f}" onchange="Q.f=this.value;render()"><label class="m">To</label><input type="date" value="${t}" onchange="Q.t=this.value;render()">
+ <div class="row"><span>Total spent</span><span class="t">${num(tot)}</span></div><div class="row"><span>Average per month</span><span>${num(mo?tot/mo:0)}</span></div><div class="row"><span>Income received</span><span>${num(ic)}</span></div><div class="row"><span>Income minus spending</span><span class="t ${ic-tot<0?'r':'g'}">${num(ic-tot)}</span></div></div>
+ <div class="c">${rows.map(r=>`<div class="row"><span>${esc(r[0])}</span><span>${num(r[1])} <span class="m">${tot?Math.round(r[1]/tot*100):0}%</span></span></div><div class="bar" style="width:${r[1]/mx*100}%"></div>`).join('')}</div>
+ <div class="c sc"><div class="row"><b>Month by month</b><input type="number" style="width:90px" value="${y}" onchange="Q.y=this.value;render()"></div>
+ <table><tr><th></th>${ms.map((m,i)=>`<th>${'JFMAMJJASOND'.split('')[i]}${['an','eb','ar','pr','ay','un','ul','ug','ep','ct','ov','ec'][i]}</th>`).join('')}<th>Year</th></tr>
+ ${S.categories.map(c=>{const v=ms.map(m=>sum(S.expenses.filter(x=>x.c===c),m[0],m[1]));return`<tr><td>${esc(c)}</td>${v.map(n=>`<td>${n?num(n):'-'}</td>`).join('')}<td>${num(v.reduce((a,b)=>a+b,0))}</td></tr>`}).join('')}
+ ${[['Total spent',S.expenses],['Income',S.income]].map(([l,a])=>{const v=ms.map(m=>sum(a,m[0],m[1]));return`<tr class="t"><td>${l}</td>${v.map(n=>`<td>${n?num(n):'-'}</td>`).join('')}<td>${num(v.reduce((a,b)=>a+b,0))}</td></tr>`}).join('')}</table></div>`}
+function vList(){const all=[...S.expenses.map(x=>({...x,k:'expenses',l:'Expense: '+x.c})),...S.income.map(x=>({...x,k:'income',l:'Income: '+x.s})),...S.loans.map(x=>({...x,k:'loans',l:T[x.t]+': '+x.p}))].sort((a,b)=>b.d.localeCompare(a.d)||b.id.localeCompare(a.id));
+ return`<div class="c"><button onclick="xl()">Download Excel backup</button></div><div class="c">${all.map(x=>`<div class="row"><span>${esc(x.l)}<br><span class="m">${x.d} ${esc(x.n)}</span></span><span>${num(x.a)} <button class="s" onclick="del('${x.k}','${x.id}')">x</button></span></div>`).join('')||'<p class="m">No entries.</p>'}</div>`}
+async function del(k,id){if(!confirm('Delete this entry?'))return;S[k]=S[k].filter(x=>x.id!==id);await save('Delete entry');render()}
+function xl(){if(!window.XLSX)return toast('Excel library did not load (check internet)');const w=XLSX.utils.book_new(),A=(n,a)=>XLSX.utils.book_append_sheet(w,XLSX.utils.json_to_sheet(a),n);
+ A('Expenses',S.expenses.map(x=>({Date:x.d,Category:x.c,Note:x.n,Amount:x.a})));A('Income',S.income.map(x=>({Date:x.d,Source:x.s,Note:x.n,Amount:x.a})));
+ A('Loans',S.loans.map(x=>({Date:x.d,Person:x.p,Type:T[x.t],Amount:x.a,Note:x.n})));A('Pocket',[{OpeningCash:S.opening,...(({cash,take,give})=>({CashNow:cash,ToTakeBack:take,ToGiveBack:give}))(pocket())}]);XLSX.writeFile(w,'tracker-backup-'+today()+'.xlsx')}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{if(tab==='add'&&$('#a'))keep();tab=b.dataset.t;render()});
+async function boot(){try{await load();render()}catch(e){$('#v').textContent=e.message+'. Check the page is published and data.json exists.'}}
+boot();
+</script></body></html>
