@@ -47,7 +47,7 @@ const T={exp:'Expense',inc:'Income',lent:'I lent',borrowed:'I borrowed',rin:'The
 const SG={exp:-1,inc:1,lent:-1,borrowed:1,rin:1,rout:-1,take:0,give:0};
 const IC={home:'<path d="M3 11l9-8 9 8M5 10v10h14V10"/>',plus:'<path d="M12 5v14M5 12h14"/>',chart:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',ref:'<path d="M21 12a9 9 0 1 1-3-6.7M21 4v5h-5"/>',del:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',ed:'<path d="M4 20l4-1 11-11-3-3L5 16z"/>'};
 const ic=n=>`<svg viewBox="0 0 24 24">${IC[n]}</svg>`;
-let S,sha,tk=localStorage.getItem('tk')||'',tab='home',F={t:'exp'},Q={},H='all',busy=0,$=s=>document.querySelector(s);
+let S,sha,tk=localStorage.getItem('tk')||'',tab='home',F={t:'exp'},Q={},H='all',busy=0,badTok=0,$=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=x=>(+x||0).toLocaleString('en',{minimumFractionDigits:2,maximumFractionDigits:2});
 const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),today=()=>iso(new Date());
@@ -56,11 +56,11 @@ const wk=td=>addD(td,-((new Date(td+'T00:00').getDay()+6)%7));
 function toast(m){const e=$('#toast');e.textContent=m;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3500)}
 const hd=()=>({Accept:'application/vnd.github+json',...(tk?{Authorization:'Bearer '+tk}:{})});
 const enc=s=>{const b=new TextEncoder().encode(s);let o='';for(let i=0;i<b.length;i+=8000)o+=String.fromCharCode(...b.subarray(i,i+8000));return btoa(o)};
-async function load(){const r=await fetch(API+'?t='+Date.now(),{headers:hd(),cache:'no-store'});if(!r.ok)throw new Error('Could not load data ('+r.status+')');
+async function load(){let r=await fetch(API+'?t='+Date.now(),{headers:hd(),cache:'no-store'});badTok=0;if(r.status===401&&tk){badTok=1;r=await fetch(API+'?t='+Date.now(),{headers:{Accept:'application/vnd.github+json'},cache:'no-store'})}if(!r.ok)throw new Error('Could not load data ('+r.status+')');
  const j=await r.json();sha=j.sha;S=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(j.content.replace(/\n/g,'')),c=>c.charCodeAt(0))))}
 async function save(msg){if(!tk){toast('Add your token in More first');await load();return false}
  toast('Saving...');const r=await fetch(API,{method:'PUT',headers:{...hd(),'Content-Type':'application/json'},body:JSON.stringify({message:msg,content:enc(JSON.stringify(S,null,1)),sha})});
- if(!r.ok){const w=r.status==401||r.status==403?'Token not allowed to write (needs Contents: Read and write)':r.status==409?'Out of date, please try again':'Error '+r.status;toast('Not saved: '+w);await load();return false}
+ if(!r.ok){const w=r.status==401?'Token is invalid or expired. Add a new one in More':r.status==403?'Token not allowed to write (needs Contents: Read and write)':r.status==409?'Out of date, please try again':'Error '+r.status;toast('Not saved: '+w);await load();return false}
  sha=(await r.json()).content.sha;toast('Saved');return true}
 function setTok(){const v=prompt('Paste your GitHub token (kept only in this browser). Leave empty to remove.',tk);if(v!==null){tk=v.trim();tk?localStorage.setItem('tk',tk):localStorage.removeItem('tk');boot()}}
 const sum=(a,f,t)=>a.filter(x=>x.d>=f&&x.d<=t).reduce((s,x)=>s+x.a,0);
@@ -72,7 +72,7 @@ const all=()=>[...S.expenses.map(x=>({...x,k:'expenses',ty:'exp',l:x.c})),...S.i
 const ent=(x,act)=>{const s=SG[x.ty];return`<div class="row"><div class="x"><b>${esc(x.l)}</b><span class="m">${x.d}${x.n?' · '+esc(x.n):''}</span></div><b class="${s>0?'pos':s<0?'neg':'m'}">${s>0?'+':s<0?'-':''}${num(x.a)}</b>${act?`<button class="sm" onclick="edit('${x.k}','${x.id}')">${ic('ed')}</button><button class="sm" onclick="del('${x.k}','${x.id}')">${ic('del')}</button>`:''}</div>`};
 function render(){const N=[['home','Home','home'],['add','Add','plus'],['rep','Reports','chart'],['list','History','list'],['more','More','more']];
  $('#nv').innerHTML=N.map(([k,l,i])=>`<button class="${k===tab?'on':''}" onclick="go('${k}')">${ic(i)}${l}</button>`).join('');$('#rf').innerHTML=ic('ref');
- $('#st').className='dot'+(tk?' ok':'');$('#v').innerHTML=({home:vHome,add:vAdd,rep:vRep,list:vList,more:vMore})[tab]()}
+ $('#st').className='dot'+(tk&&!badTok?' ok':'');$('#v').innerHTML=({home:vHome,add:vAdd,rep:vRep,list:vList,more:vMore})[tab]()}
 function go(k){if(tab==='add'&&$('#a'))keep();tab=k;render();scrollTo(0,0)}
 function vHome(){const p=pocket(),td=today(),ex=S.expenses;
  const pp=people().map(n=>{const g=t=>S.loans.filter(x=>x.p===n&&x.t===t).reduce((s,x)=>s+x.a,0);return[n,g('lent')+g('take')-g('rin'),g('borrowed')+g('give')-g('rout')]}).filter(r=>r[1]||r[2]);
@@ -125,7 +125,7 @@ function vRep(){const td=today();if(!Q.f){Q.f=td.slice(0,8)+'01';Q.t=td;Q.p='mon
 function vList(){const L=all().filter(x=>H==='all'||(H==='exp'&&x.ty==='exp')||(H==='inc'&&x.ty==='inc')||(H==='loan'&&x.k==='loans')),td=today();let g='';
  const rows=L.map(x=>{let h='';if(x.d!==g){g=x.d;h=`<div class="lab" style="padding:14px 0 2px">${x.d===td?'Today':x.d===addD(td,-1)?'Yesterday':x.d}</div>`}return h+ent(x,1)}).join('');
  return`<div class="chips" style="margin-top:0">${[['all','All'],['exp','Expenses'],['inc','Income'],['loan','Loans']].map(([k,l])=>`<button class="chip${H===k?' on':''}" onclick="H='${k}';render()">${l}</button>`).join('')}</div><div class="card">${rows||'<p class="m">No entries.</p>'}</div>`}
-function vMore(){return`<div class="card"><h2>Token</h2><p class="m">${tk?'Token is set on this device. You can add and edit entries.':'No token. You can view but not save.'}</p><button class="btn s" onclick="setTok()">${tk?'Change or remove token':'Add token'}</button></div>
+function vMore(){return`<div class="card"><h2>Token</h2><p class="m" style="${badTok?'color:var(--red);font-weight:700':''}">${badTok?'The saved token is invalid or expired. Paste a new one below.':tk?'Token is set on this device. You can add and edit entries.':'No token. You can view but not save.'}</p><button class="btn s" onclick="setTok()">${tk?'Change or remove token':'Add token'}</button></div>
  <div class="card"><h2>Opening cash</h2><p class="m">The cash you had before you started using the app.</p><input id="o" type="number" inputmode="decimal" value="${S.opening}"><button class="btn s" onclick="setOpen()">Update opening cash</button></div>
  <div class="card"><h2>Categories</h2><div class="chips">${S.categories.map(c=>`<span class="chip">${esc(c)}</span>`).join('')}</div><button class="btn s" onclick="addCat()">Add category</button></div>
  <div class="card"><h2>Backup</h2><p class="m">Download all entries as an Excel file. Do this once a month.</p><button class="btn" onclick="xl()">Download Excel backup</button></div>`}
@@ -134,7 +134,7 @@ async function addCat(){const n=(prompt('New category name')||'').trim();if(!n||
 function xl(){if(!window.XLSX)return toast('Excel library did not load (check internet)');const w=XLSX.utils.book_new(),A=(n,a)=>XLSX.utils.book_append_sheet(w,XLSX.utils.json_to_sheet(a),n);
  A('Expenses',S.expenses.map(x=>({Date:x.d,Category:x.c,Note:x.n,Amount:x.a})));A('Income',S.income.map(x=>({Date:x.d,Source:x.s,Note:x.n,Amount:x.a})));
  A('Loans',S.loans.map(x=>({Date:x.d,Person:x.p,Type:T[x.t],Amount:x.a,Note:x.n})));const p=pocket();A('Pocket',[{OpeningCash:S.opening,CashNow:p.cash,ToTakeBack:p.take,ToGiveBack:p.give}]);XLSX.writeFile(w,'tracker-backup-'+today()+'.xlsx')}
-async function boot(){try{await load();render()}catch(e){$('#v').innerHTML=`<div class="card"><p>${esc(e.message)}</p><p class="m">Check your internet and that data.json exists in the repository.</p><button class="btn" onclick="boot()">Try again</button></div>`}}
+async function boot(){try{await load();if(badTok){tab='more'}render();if(badTok)toast('Saved token is invalid. View only. Add a new one.')}catch(e){$('#v').innerHTML=`<div class="card"><p>${esc(e.message)}</p><p class="m">Check your internet and that data.json exists in the repository.</p><button class="btn" onclick="boot()">Try again</button></div>`}}
 boot();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
