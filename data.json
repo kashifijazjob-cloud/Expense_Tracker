@@ -74,7 +74,15 @@
    "a": 2.5
   }
  ],
- "income": [],
+ "income": [
+  {
+   "id": "mxpvuagu",
+   "d": "2026-12-16",
+   "s": "Salary",
+   "n": "500 mile baqi bad men",
+   "a": 500.11
+  }
+ ],
  "loans": [
   {
    "id": "l1",
