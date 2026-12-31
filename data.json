@@ -233,6 +233,13 @@
    "c": "Food",
    "n": "Bread and roti",
    "a": 2.5
+  },
+  {
+   "id": "mybb5knf",
+   "d": "2026-12-31",
+   "c": "Food",
+   "n": "milk + pratha + eggs",
+   "a": 10
   }
  ],
  "income": [
