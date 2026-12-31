@@ -240,6 +240,13 @@
    "c": "Food",
    "n": "milk + pratha + eggs",
    "a": 10
+  },
+  {
+   "id": "mybmxfes",
+   "d": "2026-12-31",
+   "c": "Food",
+   "n": "Mark and save",
+   "a": 34.11
   }
  ],
  "income": [
